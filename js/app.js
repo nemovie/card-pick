@@ -1,5 +1,5 @@
 import {
-  configured, ready, auth, db, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+  configured, ready, auth, db, GoogleAuthProvider, signInWithCredential,
   onAuthStateChanged, signOut, collection, doc, onSnapshot, query, where, orderBy, writeBatch, addDoc, serverTimestamp, deleteDoc, updateDoc, deleteField, getDocs
 } from "./firebase.js";
 import { CARD_SEED, SEED_VERSION, CARD_IMG, CARD_THUMB, calcCard, byEntry, benefitMax, slotCap, PERIOD_UNIT, monthKey, prevMonthKey, won,
@@ -68,19 +68,30 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 1800);
 }
 
-/* ---------- 인증 ---------- */
-$("btn-google").addEventListener("click", async () => {
-  $("login-msg").textContent = "";
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" }); // 로그인된 계정이 있어도 항상 계정 선택 화면 표시
-  try {
-    await signInWithPopup(auth, provider);
-  } catch (err) {
-    if (err.code === "auth/popup-blocked") { sessionStorage.setItem("cpn:redirect", "1"); return signInWithRedirect(auth, provider); }
-    if (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request") return;
-    $("login-msg").textContent = "로그인에 실패했어요: " + err.code;
-  }
-});
+/* ---------- 인증 ----------
+ * Google 로그인 버튼(Google Identity Services)으로 토큰을 직접 받아 Firebase에 넘긴다.
+ * firebaseapp.com 도메인을 거치지 않아서 iOS Safari + GitHub Pages에서도 결과가 유지된다. */
+const GOOGLE_CLIENT_ID = "646035180503-k85m0ed2hjoo66c7gfp74bfbj3os3n0t.apps.googleusercontent.com";
+const loginMsg = msg => { $("login-msg").textContent = msg; };
+function setupGoogleButton() {
+  const s = document.createElement("script");
+  s.src = "https://accounts.google.com/gsi/client";
+  s.async = true;
+  s.onerror = () => loginMsg("Google 로그인을 불러오지 못했어요. 새로고침해 주세요.");
+  s.onload = () => {
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: async ({ credential }) => {
+        loginMsg("");
+        try { await signInWithCredential(auth, GoogleAuthProvider.credential(credential)); }
+        catch (err) { loginMsg("로그인에 실패했어요: " + err.code); }
+      }
+    });
+    // 로그인 화면이 숨겨져 있어도 크기가 정해지도록 너비를 지정
+    google.accounts.id.renderButton($("g-btn"), { theme: "outline", size: "large", width: 260, text: "signin_with", locale: "ko" });
+  };
+  document.head.appendChild(s);
+}
 document.addEventListener("keydown", e => { if (e.key === "Escape" && state.modal) closeModal(); });
 
 /* ---------- 빠른 첫 화면 ----------
@@ -124,20 +135,17 @@ async function start() {
     $("boot")?.remove();
     $("login").hidden = false;
     $("login-msg").textContent = "js/firebase-config.js에 Firebase 설정값을 먼저 넣어주세요.";
-    $("btn-google").disabled = true;
     return;
   }
   const hasCache = bootFromCache();
   // 로그인한 적이 없거나 로그아웃한 상태면 SDK를 기다리지 않고 로그인 화면부터 보여준다
   if (!hasCache && !localStorage.getItem(AUTHED_KEY)) { $("boot")?.remove(); $("login").hidden = false; }
-  $("btn-google").disabled = true; // SDK가 준비되기 전에 누르면 팝업이 막히므로 잠깐 비활성
   try { await ready; } catch {
     if (hasCache) toast("연결이 안 돼서 저장된 화면을 보여드려요");
     else { $("boot")?.remove(); $("login").hidden = false; $("login-msg").textContent = "Firebase를 불러오지 못했어요. 네트워크를 확인하고 새로고침해 주세요."; }
     return;
   }
-  $("btn-google").disabled = false;
-  if (sessionStorage.getItem("cpn:redirect")) { sessionStorage.removeItem("cpn:redirect"); try { await getRedirectResult(auth); } catch { /* 결과는 아래 onAuthStateChanged로 확인 */ } }
+  setupGoogleButton();
   onAuthStateChanged(auth, user => {
     const keep = fromCache && !!user && user.uid === state.user?.uid; // 저장본으로 먼저 보여준 같은 사용자면 화면을 그대로 둔다
     const wasCached = fromCache;
