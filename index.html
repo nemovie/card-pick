@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// iOS: 입력칸을 누를 때 자동 확대되는 것 방지 (손가락 확대는 그대로 됨)
+if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+  document.querySelector('meta[name="viewport"]').content += ", maximum-scale=1";
+</script>
 <meta name="theme-color" content="#e9f0ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1f2c4d" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
