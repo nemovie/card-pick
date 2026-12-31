@@ -88,7 +88,7 @@ function setupGoogleButton() {
       }
     });
     // 로그인 화면이 숨겨져 있어도 크기가 정해지도록 너비를 지정
-    google.accounts.id.renderButton($("g-btn"), { theme: "outline", size: "large", width: 260, text: "signin_with", locale: "ko" });
+    google.accounts.id.renderButton($("g-btn"), { theme: "outline", size: "large", shape: "pill", width: 260, text: "signin_with", locale: "ko" });
   };
   document.head.appendChild(s);
 }
