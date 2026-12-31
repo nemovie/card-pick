@@ -255,3 +255,6 @@ body.no-scroll{overflow:hidden}
 body.syncing #page-title::after{content:"";display:inline-block;width:8px;height:8px;margin-left:10px;border-radius:50%;background:var(--ac);vertical-align:middle;animation:sync-pulse 1s ease-in-out infinite}
 @keyframes sync-pulse{50%{opacity:.2}}
 .btn-google:disabled{opacity:.6;cursor:default}
+
+/* iOS: 날짜 글자가 칸 위쪽에 붙는 것 방지 */
+input[type="date"].f-in::-webkit-date-and-time-value{margin:0;line-height:48px;text-align:left}
