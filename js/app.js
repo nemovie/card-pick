@@ -677,7 +677,7 @@ function renderForm() {
     <button id="f-save" class="btn f-save" type="button" data-save ${formValid(f, card) ? "" : "disabled"}>${f.editId ? "수정 저장" : "저장하기"}</button>
   </div>`;
 
-  if (aid) { const el = $(aid); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch { /* select/date 등은 무시 */ } } }
+  if (aid) { const el = $(aid); if (el && el.tagName !== "SELECT" && el.type !== "date") { el.focus(); try { el.setSelectionRange(pos, pos); } catch { /* select/date 등은 무시 */ } } }
 }
 
 // 글자 입력: 화면을 다시 그리지 않고 값만 저장 (포커스 유지)
@@ -893,7 +893,7 @@ function renderCardForm() {
   </div>`;
   cfRefresh();
   if (f.focus) { $(f.focus)?.focus(); f.focus = null; }
-  else if (aid) { const el = $(aid); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch { /* select 등은 무시 */ } } }
+  else if (aid) { const el = $(aid); if (el && el.tagName !== "SELECT" && el.type !== "date") { el.focus(); try { el.setSelectionRange(pos, pos); } catch { /* select 등은 무시 */ } } }
 }
 
 // 화면을 다시 그리지 않고 저장 버튼·안내·카드 그림·미리 계산만 갱신 (입력 중 포커스 유지)
